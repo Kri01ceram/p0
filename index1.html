@@ -7,22 +7,63 @@
   <link rel="stylesheet" href="style1.css">
 </head>
 <body>
-  <div class="container">
-    <div class="typing-box">
-      <p id="quote">You are the most important person in your whole life.</p>
-      <textarea id="input" placeholder="Start typing here..." autofocus></textarea>
-<button id="doneBtn">Done</button>
-<div class="stats">
-  <span>Time Left: <strong id="time">60s</strong></span>
-  <span>Mistakes: <strong id="mistakes">0</strong></span>
-  <span>WPM: <strong id="wpm">0</strong></span>
-  <span>CPM: <strong id="cpm">0</strong></span>
-  <button onclick="resetTest()">Try Again</button>
-</div>
+  <main class="app-shell">
+    <section class="tester-card" aria-live="polite">
+      <header class="card-header">
+        <p class="eyebrow">Typing Speed Lab</p>
+        <h1>Sharpen your typing game</h1>
+        <p class="lead">Start typing the prompt below to kick off the timer. Focus on accuracy first—speed will follow.</p>
+      </header>
 
-      
-    </div>
-  </div>
+      <div class="quote-wrapper">
+        <div class="quote-toolbar">
+          <span class="quote-label">Prompt</span>
+          <button id="newQuoteBtn" type="button" aria-label="Get a new quote">Shuffle Quote</button>
+        </div>
+        <div class="quote" id="quote" aria-label="Typing prompt"></div>
+        <div class="time-bar" aria-hidden="true">
+          <div class="time-fill" id="timeFill"></div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <label class="sr-only" for="input">Type the quote</label>
+        <textarea id="input" placeholder="Start typing the quote here..." spellcheck="false"></textarea>
+        <div class="input-controls">
+          <button id="startBtn" type="button">Start</button>
+          <button id="doneBtn" type="button">Done</button>
+          <button id="resetBtn" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" role="status">
+        <div class="stat-card">
+          <p class="stat-label">Time Left</p>
+          <p class="stat-value" id="time">60s</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">WPM</p>
+          <p class="stat-value" id="wpm">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">CPM</p>
+          <p class="stat-value" id="cpm">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Accuracy</p>
+          <p class="stat-value" id="accuracy">100%</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">Mistakes</p>
+          <p class="stat-value" id="mistakes">0</p>
+        </div>
+      </div>
+
+      <footer class="card-footer">
+        <p>Tip: Use the reset button or shuffle for a new quote anytime. All stats will update in real time.</p>
+      </footer>
+    </section>
+  </main>
   <script src="script1.js"></script>
 </body>
 </html>

@@ -3,121 +3,209 @@ const quotes = [
   "Success is the sum of small efforts repeated daily.",
   "You are the most important person in your whole life.",
   "Every day is a second chance.",
-  "Dream big and dare to fail."
+  "Dream big and dare to fail.",
+  "Discipline is the bridge between goals and accomplishment.",
+  "Great things never came from comfort zones.",
+  "Stay humble, work hard, be kind."
 ];
 
+const TEST_DURATION = 60;
+
 let currentQuote = "";
+let timerId = null;
+let timeLeft = TEST_DURATION;
+let started = false;
+
 const quoteDisplay = document.getElementById("quote");
 const input = document.getElementById("input");
+const startBtn = document.getElementById("startBtn");
+const doneBtn = document.getElementById("doneBtn");
+const resetBtn = document.getElementById("resetBtn");
+const newQuoteBtn = document.getElementById("newQuoteBtn");
 const timeDisplay = document.getElementById("time");
 const mistakesDisplay = document.getElementById("mistakes");
 const wpmDisplay = document.getElementById("wpm");
 const cpmDisplay = document.getElementById("cpm");
+const accuracyDisplay = document.getElementById("accuracy");
+const timeFill = document.getElementById("timeFill");
 
-let timer;
-let timeLeft = 60;
-let mistakes = 0;
-let started = false;
+let quoteCharacters = [];
 
 function getRandomQuote() {
-  const randomIndex = Math.floor(Math.random() * quotes.length);
-  return quotes[randomIndex];
+  const index = Math.floor(Math.random() * quotes.length);
+  return quotes[index];
+}
+
+function renderQuote(text) {
+  quoteDisplay.innerHTML = "";
+  text.split("").forEach((char) => {
+    const span = document.createElement("span");
+    span.textContent = char;
+    quoteDisplay.appendChild(span);
+  });
+  quoteCharacters = quoteDisplay.querySelectorAll("span");
 }
 
 function setNewQuote() {
   currentQuote = getRandomQuote();
-  quoteDisplay.textContent = currentQuote;
+  renderQuote(currentQuote);
   input.value = "";
+  updateCharacterClasses("");
+}
+
+function updateTimeUI() {
+  timeDisplay.textContent = `${timeLeft}s`;
+  const width = (timeLeft / TEST_DURATION) * 100;
+  timeFill.style.width = `${Math.max(width, 0)}%`;
 }
 
 function startTimer() {
-  timer = setInterval(() => {
-    if (timeLeft > 0) {
-      timeLeft--;
-      timeDisplay.textContent = `${timeLeft}s`;
-    } else {
-      clearInterval(timer);
-      input.disabled = true;
+  timerId = setInterval(() => {
+    timeLeft -= 1;
+    updateTimeUI();
+    if (timeLeft <= 0) {
+      finishTest();
     }
   }, 1000);
 }
 
-input.addEventListener("keydown", (e) => {
-  // Prevent backspace, delete, and arrow keys
-  const blockedKeys = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
-  if (blockedKeys.includes(e.key)) {
-    e.preventDefault();
+function startTest() {
+  if (started) {
+    return;
   }
-});
-
-input.addEventListener("input", () => {
-  if (!started) {
-    startTimer();
-    started = true;
+  if (timeLeft <= 0) {
+    return;
   }
+  started = true;
+  startTimer();
+  input.focus();
+}
 
-  const typed = input.value;
-  mistakes = 0;
-
-  for (let i = 0; i < typed.length; i++) {
-    if (typed[i] !== currentQuote[i]) {
-      mistakes++;
-    }
+function finishTest() {
+  if (timerId) {
+    clearInterval(timerId);
   }
-
-  mistakesDisplay.textContent = mistakes;
-
-  const wordsTyped = typed.trim().split(/\s+/).length;
-  const charactersTyped = typed.length;
-  const timeSpent = 60 - timeLeft;
-
-  if (timeSpent > 0) {
-    const wpm = Math.round((wordsTyped / timeSpent) * 60);
-    const cpm = Math.round((charactersTyped / timeSpent) * 60);
-    wpmDisplay.textContent = wpm;
-    cpmDisplay.textContent = cpm;
-  }
-
-  if (typed === currentQuote) {
-    clearInterval(timer);
-    input.disabled = true;
-  }
-});
+  timerId = null;
+  started = false;
+  timeLeft = Math.max(timeLeft, 0);
+  updateTimeUI();
+  input.disabled = true;
+  updateMetrics({ force: true, skipCompletionCheck: true });
+}
 
 function resetTest() {
-  clearInterval(timer);
+  if (timerId) {
+    clearInterval(timerId);
+  }
+  timerId = null;
   started = false;
-  timeLeft = 60;
-  mistakes = 0;
-  timeDisplay.textContent = "60s";
+  timeLeft = TEST_DURATION;
+  updateTimeUI();
+  input.disabled = false;
+  input.value = "";
   mistakesDisplay.textContent = "0";
   wpmDisplay.textContent = "0";
   cpmDisplay.textContent = "0";
-  input.disabled = false;
+  accuracyDisplay.textContent = "100%";
   setNewQuote();
+  input.focus();
 }
 
-window.onload = setNewQuote;
-document.getElementById("doneBtn").addEventListener("click", () => {
-  clearInterval(timer);
-  input.disabled = true;
-
-  const typed = input.value;
-  let typedWords = typed.trim().split(/\s+/).length;
-  let typedChars = typed.length;
-  mistakes = 0;
-
-  for (let i = 0; i < typed.length; i++) {
+function countMistakes(typed) {
+  let total = 0;
+  for (let i = 0; i < typed.length; i += 1) {
     if (typed[i] !== currentQuote[i]) {
-      mistakes++;
+      total += 1;
     }
   }
+  return total;
+}
 
-  const timeSpent = 60 - timeLeft || 1;
-  const wpm = Math.round((typedWords / timeSpent) * 60);
-  const cpm = Math.round((typedChars / timeSpent) * 60);
+function updateCharacterClasses(typed) {
+  quoteCharacters.forEach((charSpan, idx) => {
+    charSpan.classList.remove("correct", "incorrect", "active");
+    const char = typed[idx];
+    if (char == null) {
+      if (idx === typed.length) {
+        charSpan.classList.add("active");
+      }
+      return;
+    }
+    if (char === charSpan.textContent) {
+      charSpan.classList.add("correct");
+    } else {
+      charSpan.classList.add("incorrect");
+    }
+  });
 
+  if (typed.length === 0 && quoteCharacters[0]) {
+    quoteCharacters[0].classList.add("active");
+  }
+}
+
+function calculateStats(typed, timeSpentSeconds, mistakeCount) {
+  const wordsTyped = typed.trim().length > 0 ? typed.trim().split(/\s+/).length : 0;
+  const charsTyped = typed.length;
+  const safeTime = Math.max(timeSpentSeconds, 1);
+  const wpm = Math.round((wordsTyped / safeTime) * 60);
+  const cpm = Math.round((charsTyped / safeTime) * 60);
+  const accuracy = charsTyped === 0 ? 100 : Math.max(Math.round(((charsTyped - mistakeCount) / charsTyped) * 100), 0);
+  return { wpm, cpm, accuracy };
+}
+
+function updateMetrics(options = {}) {
+  const { force = false, skipCompletionCheck = false } = options;
+  const typed = input.value;
+  const mistakes = countMistakes(typed);
   mistakesDisplay.textContent = mistakes;
-  wpmDisplay.textContent = wpm;
-  cpmDisplay.textContent = cpm;
+  updateCharacterClasses(typed);
+
+  const timeSpent = TEST_DURATION - timeLeft;
+  const stats = calculateStats(typed, timeSpent > 0 ? timeSpent : 1, mistakes);
+  accuracyDisplay.textContent = `${stats.accuracy}%`;
+
+  if (timeSpent > 0 || force) {
+    wpmDisplay.textContent = stats.wpm;
+    cpmDisplay.textContent = stats.cpm;
+  }
+
+  if (!skipCompletionCheck && typed === currentQuote && typed.length > 0) {
+    finishTest();
+  }
+}
+
+input.addEventListener("input", () => {
+  if (input.disabled) {
+    return;
+  }
+  if (!started && input.value.length > 0) {
+    startTest();
+  }
+  updateMetrics();
+});
+
+startBtn.addEventListener("click", () => {
+  if (input.disabled) {
+    return;
+  }
+  startTest();
+});
+
+doneBtn.addEventListener("click", () => {
+  if (input.disabled) {
+    return;
+  }
+  finishTest();
+});
+
+resetBtn.addEventListener("click", () => {
+  resetTest();
+});
+
+newQuoteBtn.addEventListener("click", () => {
+  resetTest();
+});
+
+window.addEventListener("load", () => {
+  resetTest();
 });
